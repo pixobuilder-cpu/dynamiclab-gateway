@@ -206,7 +206,8 @@ export default {
         splashImageUrl: `${SITE_URL}/og.png`,
         splashBackgroundColor: "#050811"
       };
-      return new Response(JSON.stringify({ miniapp: appObj, frame: appObj }, null, 2), {
+      return new Response(JSON.stringify({ accountAssociation: { header: "eyJmaWQiOjMzNjAxMjMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg3YTA5MDM5NjcxQzU1MDY1NjVjZkNFMzJmZDE1MmY4ODFhOWZBRDJFIn0", payload: "eyJkb21haW4iOiJlbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldiJ9", signature: "+hlcAkLM6JzxGRmol+Cc1Ygl9zPzb0qNPc3UhxTnu/0XkWWFH15f9cDgLFuwkcaM9wnwlJr5RsJh2lGGcDQmEBw=" },
+        miniapp: appObj, frame: appObj }, null, 2), {
         headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=60" }
       });
     }
