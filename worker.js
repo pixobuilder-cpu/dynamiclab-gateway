@@ -153,7 +153,7 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 function buildMeta(tokenId) {
   const ogImg = `${SITE_URL}/og.png`;
   const appUrl = SITE_URL + (tokenId !== null ? `?token=${tokenId}` : "");
-  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab — True On-Chain Manifesto";
+  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab On-Chain";
   const miniappJson = JSON.stringify({
     version: "1",
     imageUrl: ogImg,
@@ -211,7 +211,7 @@ export default {
     if (u.pathname === "/.well-known/farcaster.json") {
       const appObj = {
         version: "1",
-        name: "DynamicLab — True On-Chain Manifesto",
+        name: "DynamicLab On-Chain",
         iconUrl: `${SITE_URL}/og.png`,
         homeUrl: SITE_URL,
         imageUrl: `${SITE_URL}/og.png`,
@@ -294,6 +294,8 @@ const res = await fetch(ORIGIN + (u.pathname === "/" ? "" : u.pathname.replace(/
 const h = new Headers(res.headers);
 h.set("X-ENS-Domain", "dynamiclab.base.eth");
 h.set("Cache-Control", "public, max-age=60");
+    h.delete("content-security-policy");
+    h.delete("x-frame-options");
 const type = h.get("content-type") || "";
 if (type.includes("text/html")) {
 const qToken = u.searchParams.get("token");
