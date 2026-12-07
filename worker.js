@@ -1,4 +1,4 @@
-const ORIGIN = atob("aHR0cHM6Ly9qMjI1c21rN2RqNW9sN21yM2ZnaDJxNWFmcjJheDI2dWFydnBhZmlnMnd2bzNuYnJxd2lxLm1haW5uZXQtMS5kYXRhc3ByaXRlLWNkbi5jb20vMlJWcW9GMkxuR0F1am9TdzRHWlNXRktGdHdXa2gyUmVUU214QTFHV1p3YnMv");
+const ORIGIN = atob("aHR0cHM6Ly9qMjI1c21rN2RqNW9sN21yM2ZnaDJxNWFmcjJheDI2dWFydnBhZmlnMnd2bzNuYnJxd2lxLm1haW5uZXQtMS5kYXRhc3ByaXRlLWNkbi5jb20vMlJWcW9GMkxuR0F1am9TdzRHWlNXRktGdHdXa2gyUmVUU214QTFHV1p3YnM=");
 const SITE_URL = atob("aHR0cHM6Ly9lbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldg==");
 const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
 const SDK_URL = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
@@ -277,7 +277,7 @@ headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "c
 });
 }
 }
-const res = await fetch(ORIGIN + (p === "/" ? "" : p.slice(1)));
+const res = await fetch(p === "/" ? ORIGIN : ORIGIN + "/" + p.slice(1));
 const h = new Headers(res.headers);
 h.set("X-ENS-Domain", "dynamiclab.base.eth");
 h.set("Cache-Control", "public, max-age=60");
