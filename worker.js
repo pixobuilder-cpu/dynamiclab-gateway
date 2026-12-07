@@ -89,7 +89,9 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 
 function buildMeta(tokenId) {
   const ogImg = tokenId !== null ? `${SITE_URL}/og/${tokenId}.svg` : `${SITE_URL}/og.svg`;
+  const frameCfg = JSON.stringify({ version: "next", imageUrl: ogImg, button: { title: "Explore & Synthesize On-Chain", action: { type: "launch_frame", name: "DynamicLab On-Chain", url: SITE_URL + (tokenId !== null ? "?token=" + tokenId : ""), splashImageUrl: SITE_URL + "/og.svg", splashBackgroundColor: "#050811" } } }).replace(/"/g, "&quot;");
   const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab — True On-Chain Manifesto";
+
   return `
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="100% Solidity + HTML5 Canvas & Web Audio pink noise synthesizer stored directly inside EVM bytecode on Base Mainnet." />
@@ -102,6 +104,7 @@ function buildMeta(tokenId) {
 <meta name="twitter:title" content="${title}" />
 <meta name="twitter:description" content="100% Solidity + HTML5/SVG on Base Mainnet (dynamiclab.base.eth)." />
 <meta name="twitter:image" content="${ogImg}" />
+<meta name="fc:frame" content="${frameCfg}" />
 `;
 }
 
@@ -154,6 +157,21 @@ export default {
       return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: SITE_URL + "/og/" + tokenId + ".svg", ...meta }, null, 2), {
         headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*", "cache-control": "public, max-age=3600" }
       });
+    }
+
+    if (u.pathname === "/.well-known/farcaster.json") {
+      return new Response(JSON.stringify({
+        frame: {
+          version: "1",
+          name: "DynamicLab — True On-Chain Manifesto",
+          iconUrl: SITE_URL + "/og.svg",
+          homeUrl: SITE_URL,
+          imageUrl: SITE_URL + "/og.svg",
+          buttonTitle: "Launch On-Chain Synthesizer",
+          splashImageUrl: SITE_URL + "/og.svg",
+          splashBackgroundColor: "#050811"
+        }
+      }, null, 2), { headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*" } });
     }
 
     if (u.pathname === "/og.svg") {
