@@ -1,5 +1,5 @@
-const ORIGIN = "https://datasprite-cdn.com";
-const SITE_URL = "https://workers.dev";
+const ORIGIN = "https://j225smk7dj5ol7mr3fgh2q5afr2ax26uarvpafig2wvo3nbrqwiq.mainnet-1.datasprite-cdn.com/6JFdRs5ZrtszXGWUabs7eGHYG8FUZ8zq9ZWdBSqWaDMa/";
+const SITE_URL = "https://ens.dynamiclab.workers.dev";
 const ALLOWED_METHODS = new Set([
   "eth_call",
   "eth_blockNumber",
@@ -15,7 +15,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
-const OG_SVG = `<svg xmlns="http://w3.org" width="1200" height="630" viewBox="0 0 1200 630">
+const OG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#050811"/>
