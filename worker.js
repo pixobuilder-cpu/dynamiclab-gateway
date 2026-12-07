@@ -104,8 +104,9 @@ function buildMeta(tokenId) {
 <meta name="twitter:title" content="${title}" />
 <meta name="twitter:description" content="100% Solidity + HTML5/SVG on Base Mainnet (dynamiclab.base.eth)." />
 <meta name="twitter:image" content="${ogImg}" />
+<meta name="fc:miniapp" content="${frameCfg}" />
 <meta name="fc:frame" content="${frameCfg}" />
-<script type="module">import { sdk } from "https://esm.sh"; window.addEventListener("load", () => { sdk.actions.ready().catch(() => {}); });</script>
+<script type="module">import { sdk } from "https://esm.sh/@farcaster/miniapp-sdk"; const init=async()=>{try{await sdk.actions.ready();}catch(e){}}; if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}</script>
 `;
 }
 
