@@ -133,6 +133,29 @@ export default {
       }
     }
 
+    const apiMatch = u.pathname.match(/^\/api\/token\/(\d+)$/);
+    if (apiMatch) {
+      const tokenId = apiMatch[1];
+      if (!env.ALCHEMY_BASE_RPC) return new Response(JSON.stringify({ error: "RPC not configured" }), { status: 500, headers: { "content-type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
+      const [uriRes, seed] = await Promise.all([
+        fetch(env.ALCHEMY_BASE_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: CONTRACT, data: "0xc87b56dd" + hexId }, "latest"] }) }).then(r => r.json()),
+        fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId)
+      ]);
+      if (!uriRes?.result || uriRes.result === "0x") {
+        return new Response(JSON.stringify({ error: "Token not minted", tokenId: Number(tokenId) }), { status: 404, headers: { "content-type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      }
+      const raw = uriRes.result.slice(2);
+      const len = parseInt(raw.slice(64, 128), 16);
+      const hexStr = raw.slice(128, 128 + len * 2);
+      const bytes = new Uint8Array(hexStr.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+      const uri = new TextDecoder().decode(bytes);
+      const meta = JSON.parse(atob(uri.split(",")[1]));
+      return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: SITE_URL + "/og/" + tokenId + ".svg", ...meta }, null, 2), {
+        headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*", "cache-control": "public, max-age=3600" }
+      });
+    }
+
     if (u.pathname === "/og.svg") {
       return new Response(renderOgSvg(), {
         headers: { "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=86400" }
