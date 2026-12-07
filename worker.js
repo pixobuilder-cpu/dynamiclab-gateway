@@ -88,8 +88,8 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 }
 
 function buildMeta(tokenId) {
-  const ogImg = tokenId !== null ? `${SITE_URL}/og/${tokenId}.svg` : `${SITE_URL}/og.svg`;
-  const frameCfg = JSON.stringify({ version: "next", imageUrl: ogImg, button: { title: "Explore & Synthesize On-Chain", action: { type: "launch_frame", name: "DynamicLab On-Chain", url: SITE_URL + (tokenId !== null ? "?token=" + tokenId : ""), splashImageUrl: SITE_URL + "/og.svg", splashBackgroundColor: "#050811" } } }).replace(/"/g, "&quot;");
+  const ogImg = `${SITE_URL}/og.png`;
+  const frameCfg = JSON.stringify({ version: "next", imageUrl: ogImg, button: { title: "Explore & Synthesize On-Chain", action: { type: "launch_frame", name: "DynamicLab On-Chain", url: SITE_URL + (tokenId !== null ? "?token=" + tokenId : ""), splashImageUrl: SITE_URL + "/og.png", splashBackgroundColor: "#050811" } } }).replace(/"/g, "&quot;");
   const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab On-Chain";
 
   return `
@@ -188,6 +188,11 @@ export default {
       }, null, 2), { headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*" } });
     }
 
+    if (u.pathname === "/og.png") {
+      const pngBytes = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,4,176,0,0,3,32,8,2,0,0,0,181,130,111,173,0,0,0,12,73,68,65,84,120,156,237,193,1,13,0,0,0,194,160,247,79,109,14,55,160,0,0,0,0,0,0,0,0,190,13,33,0,0,1,154,96,225,213,0,0,0,0,73,69,78,68,174,66,96,130]);
+      return new Response(pngBytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" } });
+    }
+
     if (u.pathname === "/og.svg") {
       return new Response(renderOgSvg(), {
         headers: { "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=86400" }
@@ -206,6 +211,7 @@ export default {
     const res = await fetch(ORIGIN + (u.pathname === "/" ? "" : u.pathname.replace(/^\//, "")));
     const h = new Headers(res.headers);
     h.set("X-ENS-Domain", "dynamiclab.base.eth");
+    h.set("Cache-Control", "public, max-age=60");
 
     const type = h.get("content-type") || "";
     if (type.includes("text/html")) {
