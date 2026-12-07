@@ -1,3 +1,68 @@
+
+function makePng1200x800() {
+  const W = 1200, H = 800;
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[n] = c;
+  }
+  const crc32 = (buf) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const out = new Uint8Array(12 + data.length);
+    const dv = new DataView(out.buffer);
+    dv.setUint32(0, data.length);
+    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+    return out;
+  };
+  const ihdr = new Uint8Array(13);
+  const idv = new DataView(ihdr.buffer);
+  idv.setUint32(0, W); idv.setUint32(4, H);
+  ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
+  const rowSize = 1 + W * 3;
+  const raw = new Uint8Array(H * rowSize);
+  for (let y = 0; y < H; y++) {
+    const off = y * rowSize;
+    raw[off] = 0;
+    const isBand = (y > 360 && y < 440);
+    const r = isBand ? 255 : 5, g = isBand ? 77 : 18, b = isBand ? 166 : 48;
+    for (let x = 0; x < W; x++) {
+      const p = off + 1 + x * 3;
+      const border = (x > 60 && x < 1140 && (y === 60 || y === 740)) || (y > 60 && y < 740 && (x === 60 || x === 1140));
+      raw[p] = border ? 0 : r; raw[p + 1] = border ? 82 : g; raw[p + 2] = border ? 255 : b;
+    }
+  }
+  // Store uncompressed deflate blocks (max 65535 bytes each)
+  const blocks = [new Uint8Array([0x78, 0x01])];
+  let s1 = 1, s2 = 0;
+  for (let i = 0; i < raw.length; i++) { s1 = (s1 + raw[i]) % 65521; s2 = (s2 + s1) % 65521; }
+  for (let pos = 0; pos < raw.length; pos += 65535) {
+    const end = Math.min(pos + 65535, raw.length);
+    const len = end - pos;
+    const last = end === raw.length ? 1 : 0;
+    const hdr = new Uint8Array([last, len & 0xff, (len >>> 8) & 0xff, (~len) & 0xff, ((~len) >>> 8) & 0xff]);
+    blocks.push(hdr, raw.subarray(pos, end));
+  }
+  const adler = new Uint8Array(4);
+  new DataView(adler.buffer).setUint32(0, ((s2 << 16) | s1) >>> 0);
+  blocks.push(adler);
+  const zLen = blocks.reduce((a, b) => a + b.length, 0);
+  const zData = new Uint8Array(zLen);
+  let zOff = 0;
+  for (const b of blocks) { zData.set(b, zOff); zOff += b.length; }
+  const sig = new Uint8Array([137,80,78,71,13,10,26,10]);
+  const c1 = chunk("IHDR", ihdr), c2 = chunk("IDAT", zData), c3 = chunk("IEND", new Uint8Array(0));
+  const png = new Uint8Array(sig.length + c1.length + c2.length + c3.length);
+  png.set(sig, 0); png.set(c1, sig.length); png.set(c2, sig.length + c1.length); png.set(c3, sig.length + c1.length + c2.length);
+  return png;
+}
+
 const ORIGIN = atob("aHR0cHM6Ly9qMjI1c21rN2RqNW9sN21yM2ZnaDJxNWFmcjJheDI2dWFydnBhZmlnMnd2bzNuYnJxd2lxLm1haW5uZXQtMS5kYXRhc3ByaXRlLWNkbi5jb20vMlJWcW9GMkxuR0F1am9TdzRHWlNXRktGdHdXa2gyUmVUU214QTFHV1p3YnMv");
 const SITE_URL = atob("aHR0cHM6Ly9lbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldg==");
 const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
@@ -89,24 +154,56 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 
 function buildMeta(tokenId) {
   const ogImg = `${SITE_URL}/og.png`;
-  const frameCfg = JSON.stringify({ version: "next", imageUrl: ogImg, button: { title: "Explore & Synthesize On-Chain", action: { type: "launch_frame", name: "DynamicLab On-Chain", url: SITE_URL + (tokenId !== null ? "?token=" + tokenId : ""), splashImageUrl: SITE_URL + "/og.png", splashBackgroundColor: "#050811" } } }).replace(/"/g, "&quot;");
-  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab On-Chain";
-
+  const appUrl = SITE_URL + (tokenId !== null ? `?token=${tokenId}` : "");
+  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab — True On-Chain Manifesto";
+  const miniappJson = JSON.stringify({
+    version: "1",
+    imageUrl: ogImg,
+    button: {
+      title: "Explore On-Chain",
+      action: {
+        type: "launch_miniapp",
+        name: "DynamicLab On-Chain",
+        url: appUrl,
+        splashImageUrl: ogImg,
+        splashBackgroundColor: "#050811"
+      }
+    }
+  });
+  const frameJson = JSON.stringify({
+    version: "1",
+    imageUrl: ogImg,
+    button: {
+      title: "Explore On-Chain",
+      action: {
+        type: "launch_frame",
+        name: "DynamicLab On-Chain",
+        url: appUrl,
+        splashImageUrl: ogImg,
+        splashBackgroundColor: "#050811"
+      }
+    }
+  });
+  const sdkUrl = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
   return `
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="100% Solidity + HTML5 Canvas & Web Audio pink noise synthesizer stored directly inside EVM bytecode on Base Mainnet." />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="${SITE_URL}${tokenId !== null ? `?token=${tokenId}` : ""}" />
+<meta property="og:url" content="${appUrl}" />
 <meta property="og:image" content="${ogImg}" />
 <meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+<meta property="og:image:height" content="800" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${title}" />
 <meta name="twitter:description" content="100% Solidity + HTML5/SVG on Base Mainnet (dynamiclab.base.eth)." />
 <meta name="twitter:image" content="${ogImg}" />
-<meta name="fc:miniapp" content="${frameCfg}" />
-<meta name="fc:frame" content="${frameCfg}" />
-<script type="module">import { sdk } from "https://esm.sh/@farcaster/miniapp-sdk"; const init=async()=>{try{await sdk.actions.ready();}catch(e){}}; if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}</script>
+<meta name="fc:miniapp" content='${miniappJson}' />
+<meta name="fc:frame" content='${frameJson}' />
+<script type="module">
+  import { sdk } from "${sdkUrl}";
+  const callReady = async () => { try { await sdk.actions.ready(); } catch (e) {} };
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", callReady); } else { callReady(); }
+</script>
 `;
 }
 
@@ -162,35 +259,9 @@ export default {
     }
 
     if (u.pathname === "/og.png") {
-      const pngBytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg=="), c => c.charCodeAt(0));
-      return new Response(pngBytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
-    }
-
-    if (u.pathname === "/.well-known/farcaster.json") {
-      const appCfg = {
-        version: "1",
-        name: "DynamicLab On-Chain",
-        iconUrl: SITE_URL + "/og.png",
-        homeUrl: SITE_URL,
-        imageUrl: SITE_URL + "/og.png",
-        buttonTitle: "Launch Synthesizer",
-        splashImageUrl: SITE_URL + "/og.png",
-        splashBackgroundColor: "#050811"
-      };
-      return new Response(JSON.stringify({
-        accountAssociation: {
-          header: "eyJmaWQiOjMzNjAxMjMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg3YTA5MDM5NjcxQzU1MDY1NjVjZkNFMzJmZDE1MmY4ODFhOWZBRDJFIn0",
-          payload: "eyJkb21haW4iOiJlbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldiJ9",
-          signature: "+hlcAkLM6JzxGRmol+Cc1Ygl9zPzb0qNPc3UhxTnu/0XkWWFH15f9cDgLFuwkcaM9wnwlJr5RsJh2lGGcDQmEBw="
-        },
-        miniapp: appCfg,
-        frame: appCfg
-      }, null, 2), { headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*" } });
-    }
-
-    if (u.pathname === "/og.png") {
-      const pngBytes = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,4,176,0,0,3,32,8,2,0,0,0,181,130,111,173,0,0,0,12,73,68,65,84,120,156,237,193,1,13,0,0,0,194,160,247,79,109,14,55,160,0,0,0,0,0,0,0,0,190,13,33,0,0,1,154,96,225,213,0,0,0,0,73,69,78,68,174,66,96,130]);
-      return new Response(pngBytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" } });
+      return new Response(makePng1200x800(), {
+        headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" }
+      });
     }
 
     if (u.pathname === "/og.svg") {
