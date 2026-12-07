@@ -1,3 +1,23 @@
+const ORIGIN = atob("aHR0cHM6Ly9qMjI1c21rN2RqNW9sN21yM2ZnaDJxNWFmcjJheDI2dWFydnBhZmlnMnd2bzNuYnJxd2lxLm1haW5uZXQtMS5kYXRhc3ByaXRlLWNkbi5jb20vMlJWcW9GMkxuR0F1am9TdzRHWlNXRktGdHdXa2gyUmVUU214QTFHV1p3YnMv");
+const SITE_URL = atob("aHR0cHM6Ly9lbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldg==");
+const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
+const SDK_URL = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
+const CONTRACT = "0x3cd07fc17936c488d58f3a37396f5b05495e25d1";
+
+const ALLOWED_METHODS = new Set([
+  "eth_call",
+  "eth_blockNumber",
+  "eth_chainId",
+  "eth_getBalance",
+  "eth_getTransactionReceipt",
+  "eth_getLogs"
+]);
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
 
 function makePng1200x800() {
   const W = 1200, H = 800;
@@ -24,7 +44,7 @@ function makePng1200x800() {
   const ihdr = new Uint8Array(13);
   const idv = new DataView(ihdr.buffer);
   idv.setUint32(0, W); idv.setUint32(4, H);
-  ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
+  ihdr[8] = 8; ihdr[9] = 2;
   const rowSize = 1 + W * 3;
   const raw = new Uint8Array(H * rowSize);
   for (let y = 0; y < H; y++) {
@@ -38,7 +58,6 @@ function makePng1200x800() {
       raw[p] = border ? 0 : r; raw[p + 1] = border ? 82 : g; raw[p + 2] = border ? 255 : b;
     }
   }
-  // Store uncompressed deflate blocks (max 65535 bytes each)
   const blocks = [new Uint8Array([0x78, 0x01])];
   let s1 = 1, s2 = 0;
   for (let i = 0; i < raw.length; i++) { s1 = (s1 + raw[i]) % 65521; s2 = (s2 + s1) % 65521; }
@@ -62,26 +81,6 @@ function makePng1200x800() {
   png.set(sig, 0); png.set(c1, sig.length); png.set(c2, sig.length + c1.length); png.set(c3, sig.length + c1.length + c2.length);
   return png;
 }
-
-const ORIGIN = atob("aHR0cHM6Ly9qMjI1c21rN2RqNW9sN21yM2ZnaDJxNWFmcjJheDI2dWFydnBhZmlnMnd2bzNuYnJxd2lxLm1haW5uZXQtMS5kYXRhc3ByaXRlLWNkbi5jb20vMlJWcW9GMkxuR0F1am9TdzRHWlNXRktGdHdXa2gyUmVUU214QTFHV1p3YnMv");
-const SITE_URL = atob("aHR0cHM6Ly9lbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldg==");
-const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
-const CONTRACT = "0x3cd07fc17936c488d58f3a37396f5b05495e25d1";
-
-const ALLOWED_METHODS = new Set([
-  "eth_call",
-  "eth_blockNumber",
-  "eth_chainId",
-  "eth_getBalance",
-  "eth_getTransactionReceipt",
-  "eth_getLogs"
-]);
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
 
 function renderOgSvg(tokenId = null, seed = null) {
   const hasToken = tokenId !== null && seed && seed !== "0x" + "0".repeat(64);
@@ -137,14 +136,13 @@ function renderOgSvg(tokenId = null, seed = null) {
 async function fetchTokenSeed(rpcUrl, tokenId) {
   if (!rpcUrl) return null;
   const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
-  const data = "0xc3753d70" + hexId;
   const res = await fetch(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       jsonrpc: "2.0",
       method: "eth_call",
-      params: [{ to: CONTRACT, data }, "latest"],
+      params: [{ to: CONTRACT, data: "0xc3753d70" + hexId }, "latest"],
       id: 1
     })
   });
@@ -184,7 +182,6 @@ function buildMeta(tokenId) {
       }
     }
   });
-  const sdkUrl = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
   return `
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="100% Solidity + HTML5 Canvas & Web Audio pink noise synthesizer stored directly inside EVM bytecode on Base Mainnet." />
@@ -200,7 +197,7 @@ function buildMeta(tokenId) {
 <meta name="fc:miniapp" content='${miniappJson}' />
 <meta name="fc:frame" content='${frameJson}' />
 <script type="module">
-  import { sdk } from "${sdkUrl}";
+  import { sdk } from "${SDK_URL}";
   const callReady = async () => { try { await sdk.actions.ready(); } catch (e) {} };
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", callReady); } else { callReady(); }
 </script>
@@ -211,87 +208,100 @@ export default {
   async fetch(request, env) {
     const u = new URL(request.url);
 
-    if (u.pathname === "/rpc") {
-      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-      if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
-      if (!env.ALCHEMY_BASE_RPC) {
-        return new Response(JSON.stringify({ error: "RPC secret not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
-      }
-      try {
-        const body = await request.json();
-        const requests = Array.isArray(body) ? body : [body];
-        if (requests.length === 0 || requests.length > 10 || requests.some(r => !ALLOWED_METHODS.has(r?.method))) {
-          return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32601, message: "Method not allowed on public edge proxy" }, id: null }), { status: 403, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
-        }
-        const rpcRes = await fetch(env.ALCHEMY_BASE_RPC, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        const data = await rpcRes.text();
-        return new Response(data, { status: rpcRes.status, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
-      } catch {
-        return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null }), { status: 400, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
-      }
-    }
-
-    const apiMatch = u.pathname.match(/^\/api\/token\/(\d+)$/);
-    if (apiMatch) {
-      const tokenId = apiMatch[1];
-      if (!env.ALCHEMY_BASE_RPC) return new Response(JSON.stringify({ error: "RPC not configured" }), { status: 500, headers: { "content-type": "application/json", "Access-Control-Allow-Origin": "*" } });
-      const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
-      const [uriRes, seed] = await Promise.all([
-        fetch(env.ALCHEMY_BASE_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: CONTRACT, data: "0xc87b56dd" + hexId }, "latest"] }) }).then(r => r.json()),
-        fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId)
-      ]);
-      if (!uriRes?.result || uriRes.result === "0x") {
-        return new Response(JSON.stringify({ error: "Token not minted", tokenId: Number(tokenId) }), { status: 404, headers: { "content-type": "application/json", "Access-Control-Allow-Origin": "*" } });
-      }
-      const raw = uriRes.result.slice(2);
-      const len = parseInt(raw.slice(64, 128), 16);
-      const hexStr = raw.slice(128, 128 + len * 2);
-      const bytes = new Uint8Array(hexStr.match(/.{1,2}/g).map(b => parseInt(b, 16)));
-      const uri = new TextDecoder().decode(bytes);
-      const meta = JSON.parse(atob(uri.split(",")[1]));
-      return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: SITE_URL + "/og/" + tokenId + ".svg", ...meta }, null, 2), {
-        headers: { "content-type": "application/json;charset=UTF-8", "Access-Control-Allow-Origin": "*", "cache-control": "public, max-age=3600" }
+    if (u.pathname === "/.well-known/farcaster.json") {
+      const appObj = {
+        version: "1",
+        name: "DynamicLab — True On-Chain Manifesto",
+        iconUrl: `${SITE_URL}/og.png`,
+        homeUrl: SITE_URL,
+        imageUrl: `${SITE_URL}/og.png`,
+        buttonTitle: "Launch On-Chain Synthesizer",
+        splashImageUrl: `${SITE_URL}/og.png`,
+        splashBackgroundColor: "#050811"
+      };
+      return new Response(JSON.stringify({
+        miniapp: appObj,
+        frame: appObj
+      }, null, 2), {
+        headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=60" }
       });
     }
 
-    if (u.pathname === "/og.png") {
-      return new Response(makePng1200x800(), {
-        headers: { "content-type": "image/png", "cache-control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" }
-      });
-    }
-
-    if (u.pathname === "/og.svg") {
-      return new Response(renderOgSvg(), {
-        headers: { "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=86400" }
-      });
-    }
-
-    const ogMatch = u.pathname.match(/^\/og\/(\d+)\.svg$/);
-    if (ogMatch) {
-      const tokenId = ogMatch[1];
-      const seed = await fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId);
-      return new Response(renderOgSvg(tokenId, seed), {
-        headers: { "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=3600" }
-      });
-    }
-
-    const res = await fetch(ORIGIN + (u.pathname === "/" ? "" : u.pathname.replace(/^\//, "")));
-    const h = new Headers(res.headers);
-    h.set("X-ENS-Domain", "dynamiclab.base.eth");
-    h.set("Cache-Control", "public, max-age=60");
-
-    const type = h.get("content-type") || "";
-    if (type.includes("text/html")) {
-      const qToken = u.searchParams.get("token");
-      const tokenId = qToken && /^\d+$/.test(qToken) ? qToken : null;
-      return new HTMLRewriter()
-        .on("head", { element(el) { el.append(buildMeta(tokenId), { html: true }); } })
-        .transform(new Response(res.body, { status: res.status, headers: h }));
-    }
-    return new Response(res.body, { status: res.status, headers: h });
-  }
+if (u.pathname === "/rpc") {
+if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+if (!env.ALCHEMY_BASE_RPC) {
+return new Response(JSON.stringify({ error: "RPC secret not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+}
+try {
+const body = await request.json();
+const requests = Array.isArray(body) ? body : [body];
+if (requests.length === 0 || requests.length > 10 || requests.some(r => !ALLOWED_METHODS.has(r?.method))) {
+return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32601, message: "Method not allowed on public edge proxy" }, id: null }), { status: 403, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+}
+const rpcRes = await fetch(env.ALCHEMY_BASE_RPC, {
+method: "POST",
+headers: { "content-type": "application/json" },
+body: JSON.stringify(body)
+});
+const data = await rpcRes.text();
+return new Response(data, { status: rpcRes.status, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+} catch {
+return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null }), { status: 400, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+}
+}
+if (u.pathname === "/og.png") {
+return new Response(makePng1200x800(), {
+headers: { ...CORS_HEADERS, "content-type": "image/png", "cache-control": "public, max-age=86400" }
+});
+}
+if (u.pathname === "/og.svg") {
+return new Response(renderOgSvg(), {
+headers: { ...CORS_HEADERS, "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=86400" }
+});
+}
+const ogMatch = u.pathname.match(/^\/og\/(\d+)\.svg$/);
+if (ogMatch) {
+const tokenId = ogMatch[1];
+const seed = await fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId);
+return new Response(renderOgSvg(tokenId, seed), {
+headers: { ...CORS_HEADERS, "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=3600" }
+});
+}
+const apiMatch = u.pathname.match(/^\/api\/token\/(\d+)$/);
+if (apiMatch) {
+const tokenId = apiMatch[1];
+if (!env.ALCHEMY_BASE_RPC) return new Response(JSON.stringify({ error: "RPC not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
+const [uriRes, seed] = await Promise.all([
+fetch(env.ALCHEMY_BASE_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: CONTRACT, data: "0xc87b56dd" + hexId }, "latest"] }) }).then(r => r.json()),
+fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId)
+]);
+if (!uriRes?.result || uriRes.result === "0x") {
+return new Response(JSON.stringify({ error: "Token not minted", tokenId: Number(tokenId) }), { status: 404, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+}
+const raw = uriRes.result.slice(2);
+const len = parseInt(raw.slice(64, 128), 16);
+const hexStr = raw.slice(128, 128 + len * 2);
+const bytes = new Uint8Array(hexStr.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+const uri = new TextDecoder().decode(bytes);
+const meta = JSON.parse(atob(uri.split(",")[1]));
+return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: `${SITE_URL}/og/${tokenId}.svg`, ...meta }, null, 2), {
+headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=3600" }
+});
+}
+const res = await fetch(ORIGIN + (u.pathname === "/" ? "" : u.pathname.replace(/^\//, "")));
+const h = new Headers(res.headers);
+h.set("X-ENS-Domain", "dynamiclab.base.eth");
+h.set("Cache-Control", "public, max-age=60");
+const type = h.get("content-type") || "";
+if (type.includes("text/html")) {
+const qToken = u.searchParams.get("token");
+const tokenId = qToken && /^\d+$/.test(qToken) ? qToken : null;
+return new HTMLRewriter()
+.on("head", { element(el) { el.append(buildMeta(tokenId), { html: true }); } })
+.transform(new Response(res.body, { status: res.status, headers: h }));
+}
+return new Response(res.body, { status: res.status, headers: h });
+}
 };
