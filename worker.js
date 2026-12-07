@@ -72,7 +72,7 @@ function renderOgSvg(tokenId = null, seed = null) {
 async function fetchTokenSeed(rpcUrl, tokenId) {
   if (!rpcUrl) return null;
   const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
-  const data = "0x81a1588d" + hexId;
+  const data = "0x78566253" + hexId;
   const res = await fetch(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
