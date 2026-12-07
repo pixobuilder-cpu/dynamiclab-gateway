@@ -86,20 +86,13 @@ function renderOgSvg(tokenId = null, seed = null) {
   const hasToken = tokenId !== null && seed && seed !== "0x" + "0".repeat(64);
   let wave1 = "M0,450 Q150,330 300,450 T600,450 T900,450 T1200,450";
   let wave2 = "M0,470 Q150,550 300,470 T600,470 T900,470 T1200,470";
-
   if (hasToken) {
-    const b0 = parseInt(seed.slice(2, 4), 16);
-    const b1 = parseInt(seed.slice(4, 6), 16);
-    const b2 = parseInt(seed.slice(6, 8), 16);
-    const b3 = parseInt(seed.slice(8, 10), 16);
-    const y1 = 340 + (b0 % 180);
-    const y2 = 340 + (b1 % 180);
-    const y3 = 340 + (b2 % 180);
-    const y4 = 340 + (b3 % 180);
+    const b0 = parseInt(seed.slice(2, 4), 16), b1 = parseInt(seed.slice(4, 6), 16);
+    const b2 = parseInt(seed.slice(6, 8), 16), b3 = parseInt(seed.slice(8, 10), 16);
+    const y1 = 340 + (b0 % 180), y2 = 340 + (b1 % 180), y3 = 340 + (b2 % 180), y4 = 340 + (b3 % 180);
     wave1 = `M0,430 Q150,${y1} 300,430 T600,${y2} T900,${y3} T1200,${y4}`;
     wave2 = `M0,450 Q150,${860 - y1} 300,450 T600,${860 - y2} T900,${860 - y3} T1200,${860 - y4}`;
   }
-
   const badge = hasToken ? `TOKEN #${tokenId} • ON-CHAIN SEED` : "DYNAMICLAB.BASE.ETH";
   const subtitle = hasToken ? `True On-Chain Manifesto #${tokenId}` : "True On-Chain Manifesto";
   const footer = hasToken ? `KECCAK256: ${seed}` : "Base Mainnet (8453) • Contract 0x3cd0...25D1 • Permanent Irys Storage";
@@ -107,20 +100,13 @@ function renderOgSvg(tokenId = null, seed = null) {
   return `<svg xmlns="${SVG_NS}" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#050811"/>
-      <stop offset="100%" stop-color="#0a1229"/>
+      <stop offset="0%" stop-color="#050811"/><stop offset="100%" stop-color="#0a1229"/>
     </linearGradient>
     <linearGradient id="wave" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0052FF"/>
-      <stop offset="50%" stop-color="#ff4da6"/>
-      <stop offset="100%" stop-color="#0052FF"/>
+      <stop offset="0%" stop-color="#0052FF"/><stop offset="50%" stop-color="#ff4da6"/><stop offset="100%" stop-color="#0052FF"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <g stroke="#1a2744" stroke-width="1" opacity="0.4">
-    <line x1="0" y1="150" x2="1200" y2="150"/><line x1="0" y1="315" x2="1200" y2="315"/><line x1="0" y1="480" x2="1200" y2="480"/>
-    <line x1="300" y1="0" x2="300" y2="630"/><line x1="600" y1="0" x2="600" y2="630"/><line x1="900" y1="0" x2="900" y2="630"/>
-  </g>
   <path d="${wave1}" fill="none" stroke="url(#wave)" stroke-width="5"/>
   <path d="${wave2}" fill="none" stroke="#ff4da6" stroke-width="2" opacity="0.6"/>
   <rect x="70" y="70" width="380" height="44" rx="22" fill="#0052FF" fill-opacity="0.2" stroke="#0052FF" stroke-width="1.5"/>
@@ -153,7 +139,7 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 function buildMeta(tokenId) {
   const ogImg = `${SITE_URL}/og.png`;
   const appUrl = SITE_URL + (tokenId !== null ? `?token=${tokenId}` : "");
-  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab On-Chain";
+  const title = tokenId !== null ? `DynamicLab — Token #${tokenId}` : "DynamicLab On-Chain";
   const miniappJson = JSON.stringify({
     version: "1",
     imageUrl: ogImg,
@@ -207,33 +193,31 @@ function buildMeta(tokenId) {
 export default {
   async fetch(request, env) {
     const u = new URL(request.url);
+    const p = u.pathname;
 
-    if (u.pathname === "/.well-known/farcaster.json") {
+    if (p === "/.well-known/farcaster.json") {
       const appObj = {
         version: "1",
         name: "DynamicLab On-Chain",
         iconUrl: `${SITE_URL}/og.png`,
         homeUrl: SITE_URL,
         imageUrl: `${SITE_URL}/og.png`,
-        buttonTitle: "Launch On-Chain Synthesizer",
+        buttonTitle: "Launch Synthesizer",
         splashImageUrl: `${SITE_URL}/og.png`,
         splashBackgroundColor: "#050811"
       };
-      return new Response(JSON.stringify({
-        miniapp: appObj,
-        frame: appObj
-      }, null, 2), {
+      return new Response(JSON.stringify({ miniapp: appObj, frame: appObj }, null, 2), {
         headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=60" }
       });
     }
 
-if (u.pathname === "/rpc") {
-if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
-if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
-if (!env.ALCHEMY_BASE_RPC) {
-return new Response(JSON.stringify({ error: "RPC secret not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
-}
-try {
+    if (p === "/rpc") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+      if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+      if (!env.ALCHEMY_BASE_RPC) {
+        return new Response(JSON.stringify({ error: "RPC secret not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
+      }
+      try {
 const body = await request.json();
 const requests = Array.isArray(body) ? body : [body];
 if (requests.length === 0 || requests.length > 10 || requests.some(r => !ALLOWED_METHODS.has(r?.method))) {
@@ -250,27 +234,28 @@ return new Response(data, { status: rpcRes.status, headers: { ...CORS_HEADERS, "
 return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null }), { status: 400, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
 }
 }
-if (u.pathname === "/og.png") {
+if (p === "/og.png") {
 return new Response(makePng1200x800(), {
 headers: { ...CORS_HEADERS, "content-type": "image/png", "cache-control": "public, max-age=86400" }
 });
 }
-if (u.pathname === "/og.svg") {
+if (p === "/og.svg") {
 return new Response(renderOgSvg(), {
 headers: { ...CORS_HEADERS, "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=86400" }
 });
 }
-const ogMatch = u.pathname.match(/^\/og\/(\d+)\.svg$/);
-if (ogMatch) {
-const tokenId = ogMatch[1];
+if (p.startsWith("/og/") && p.endsWith(".svg")) {
+const tokenId = p.slice(4, -4);
+if (/^\d+$/.test(tokenId)) {
 const seed = await fetchTokenSeed(env.ALCHEMY_BASE_RPC, tokenId);
 return new Response(renderOgSvg(tokenId, seed), {
 headers: { ...CORS_HEADERS, "content-type": "image/svg+xml;charset=UTF-8", "cache-control": "public, max-age=3600" }
 });
 }
-const apiMatch = u.pathname.match(/^\/api\/token\/(\d+)$/);
-if (apiMatch) {
-const tokenId = apiMatch[1];
+}
+if (p.startsWith("/api/token/")) {
+const tokenId = p.slice(11);
+if (/^\d+$/.test(tokenId)) {
 if (!env.ALCHEMY_BASE_RPC) return new Response(JSON.stringify({ error: "RPC not configured" }), { status: 500, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
 const hexId = BigInt(tokenId).toString(16).padStart(64, "0");
 const [uriRes, seed] = await Promise.all([
@@ -286,16 +271,18 @@ const hexStr = raw.slice(128, 128 + len * 2);
 const bytes = new Uint8Array(hexStr.match(/.{1,2}/g).map(b => parseInt(b, 16)));
 const uri = new TextDecoder().decode(bytes);
 const meta = JSON.parse(atob(uri.split(",")[1]));
-return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: `${SITE_URL}/og/${tokenId}.svg`, ...meta }, null, 2), {
+const ogCardUrl = SITE_URL + "/og/" + tokenId + ".svg";
+return new Response(JSON.stringify({ tokenId: Number(tokenId), contract: CONTRACT, chainId: 8453, seed, ogCard: ogCardUrl, ...meta }, null, 2), {
 headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=3600" }
 });
 }
-const res = await fetch(ORIGIN + (u.pathname === "/" ? "" : u.pathname.replace(/^\//, "")));
+}
+const res = await fetch(ORIGIN + (p === "/" ? "" : p.slice(1)));
 const h = new Headers(res.headers);
 h.set("X-ENS-Domain", "dynamiclab.base.eth");
 h.set("Cache-Control", "public, max-age=60");
-    h.delete("content-security-policy");
-    h.delete("x-frame-options");
+h.delete("content-security-policy");
+h.delete("x-frame-options");
 const type = h.get("content-type") || "";
 if (type.includes("text/html")) {
 const qToken = u.searchParams.get("token");
