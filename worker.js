@@ -105,6 +105,7 @@ function buildMeta(tokenId) {
 <meta name="twitter:description" content="100% Solidity + HTML5/SVG on Base Mainnet (dynamiclab.base.eth)." />
 <meta name="twitter:image" content="${ogImg}" />
 <meta name="fc:frame" content="${frameCfg}" />
+<script type="module">import { sdk } from "https://esm.sh"; window.addEventListener("load", () => { sdk.actions.ready().catch(() => {}); });</script>
 `;
 }
 
