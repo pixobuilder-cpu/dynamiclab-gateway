@@ -1,7 +1,21 @@
-const ORIGIN = "https://j225smk7dj5ol7mr3fgh2q5afr2ax26uarvpafig2wvo3nbrqwiq.mainnet-1.datasprite-cdn.com/6JFdRs5ZrtszXGWUabs7eGHYG8FUZ8zq9ZWdBSqWaDMa/";
-const SITE_URL = "https://ens.dynamiclab.workers.dev";
+const ORIGIN = "https://datasprite-cdn.com";
+const SITE_URL = "https://workers.dev";
+const ALLOWED_METHODS = new Set([
+  "eth_call",
+  "eth_blockNumber",
+  "eth_chainId",
+  "eth_getBalance",
+  "eth_getTransactionReceipt",
+  "eth_getLogs"
+]);
 
-const OG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+
+const OG_SVG = `<svg xmlns="http://w3.org" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#050811"/>
@@ -44,8 +58,50 @@ const META = `
 `;
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const u = new URL(request.url);
+
+    if (u.pathname === "/rpc") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+      if (request.method !== "POST") {
+        return new Response("Method Not Allowed", { status: 405, headers: CORS_HEADERS });
+      }
+      if (!env.ALCHEMY_BASE_RPC) {
+        return new Response(JSON.stringify({ error: "RPC secret not configured" }), {
+          status: 500,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" }
+        });
+      }
+
+      try {
+        const body = await request.json();
+        const requests = Array.isArray(body) ? body : [body];
+        if (requests.length === 0 || requests.length > 10 || requests.some(r => !ALLOWED_METHODS.has(r?.method))) {
+          return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32601, message: "Method not allowed on public edge proxy" }, id: null }), {
+            status: 403,
+            headers: { ...CORS_HEADERS, "content-type": "application/json" }
+          });
+        }
+
+        const rpcRes = await fetch(env.ALCHEMY_BASE_RPC, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await rpcRes.text();
+        return new Response(data, {
+          status: rpcRes.status,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" }
+        });
+      } catch {
+        return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" }
+        });
+      }
+    }
 
     if (u.pathname === "/og.svg") {
       return new Response(OG_SVG, {
