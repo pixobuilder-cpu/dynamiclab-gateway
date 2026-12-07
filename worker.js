@@ -90,7 +90,7 @@ async function fetchTokenSeed(rpcUrl, tokenId) {
 function buildMeta(tokenId) {
   const ogImg = tokenId !== null ? `${SITE_URL}/og/${tokenId}.svg` : `${SITE_URL}/og.svg`;
   const frameCfg = JSON.stringify({ version: "next", imageUrl: ogImg, button: { title: "Explore & Synthesize On-Chain", action: { type: "launch_frame", name: "DynamicLab On-Chain", url: SITE_URL + (tokenId !== null ? "?token=" + tokenId : ""), splashImageUrl: SITE_URL + "/og.svg", splashBackgroundColor: "#050811" } } }).replace(/"/g, "&quot;");
-  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab — True On-Chain Manifesto";
+  const title = tokenId !== null ? `DynamicLab — Token #${tokenId} (On-Chain)` : "DynamicLab On-Chain";
 
   return `
 <meta property="og:title" content="${title}" />
@@ -164,11 +164,11 @@ export default {
         accountAssociation: { header: "eyJmaWQiOjMzNjAxMjMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg3YTA5MDM5NjcxQzU1MDY1NjVjZkNFMzJmZDE1MmY4ODFhOWZBRDJFIn0", payload: "eyJkb21haW4iOiJlbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldiJ9", signature: "+hlcAkLM6JzxGRmol+Cc1Ygl9zPzb0qNPc3UhxTnu/0XkWWFH15f9cDgLFuwkcaM9wnwlJr5RsJh2lGGcDQmEBw=" },
         frame: {
           version: "1",
-          name: "DynamicLab — True On-Chain Manifesto",
+          name: "DynamicLab On-Chain",
           iconUrl: SITE_URL + "/og.svg",
           homeUrl: SITE_URL,
           imageUrl: SITE_URL + "/og.svg",
-          buttonTitle: "Launch On-Chain Synthesizer",
+          buttonTitle: "Launch Synthesizer",
           splashImageUrl: SITE_URL + "/og.svg",
           splashBackgroundColor: "#050811"
         }
