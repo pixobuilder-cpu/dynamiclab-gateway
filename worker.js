@@ -1,5 +1,5 @@
 const ORIGIN = atob("aHR0cHM6Ly9nYXRld2F5LmlyeXMueHl6LzdXcFdEZ3phbUE1TENoaldjUHduckF1ZGVpWTJ5cGZVU2FFR2RDelhjaG4=");
-const SITE_URL = atob("aHR0cHM6Ly9lbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldg==");
+const SITE_URL = atob("aHR0cHM6Ly9keW5hbWljbGFiLmFydA==");
 const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
 const SDK_URL = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
 const CONTRACT = "0x3cd07fc17936c488d58f3a37396f5b05495e25d1";
@@ -206,7 +206,7 @@ export default {
         splashImageUrl: `${SITE_URL}/og.png`,
         splashBackgroundColor: "#050811"
       };
-      return new Response(JSON.stringify({ accountAssociation: { header: "eyJmaWQiOjMzNjAxMjMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg3YTA5MDM5NjcxQzU1MDY1NjVjZkNFMzJmZDE1MmY4ODFhOWZBRDJFIn0", payload: "eyJkb21haW4iOiJlbnMuZHluYW1pY2xhYi53b3JrZXJzLmRldiJ9", signature: "+hlcAkLM6JzxGRmol+Cc1Ygl9zPzb0qNPc3UhxTnu/0XkWWFH15f9cDgLFuwkcaM9wnwlJr5RsJh2lGGcDQmEBw=" },
+      return new Response(JSON.stringify({ accountAssociation: { header: "eyJmaWQiOjMzNjAxMjMsInR5cGUiOiJjdXN0b2R5Iiwia2V5IjoiMHg3YTA5MDM5NjcxQzU1MDY1NjVjZkNFMzJmZDE1MmY4ODFhOWZBRDJFIn0", payload: "eyJkb21haW4iOiJkeW5hbWljbGFiLmFydCJ9", signature: "KKuOzTPri+Z5YbaQzkHhfEu3GHqzSlo4n1fZw/LQTRAcDrUHhEkjbt0FaTKU0hGyj++KMy51gK3WSORtGL7UARs=" },
         miniapp: appObj, frame: appObj }, null, 2), {
         headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=60" }
       });
