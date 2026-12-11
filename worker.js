@@ -286,7 +286,7 @@ h.delete("content-security-policy");
 h.delete("x-frame-options");
 const type = h.get("content-type") || "";
 if (type.includes("text/html")) {
-let html = (await res.text()).replace("process.env.SIG_CLAIM", "\"0xc5e28333\"").replace(/data:\s*"0x1249c58b"/g, "data: \"0x1249c58b\", value: \"0x0\"");
+let html = (await res.text()).replace("process.env.SIG_CLAIM", "\"0xc5e28333\"").replace(/data:\s*"0x1249c58b"/g, "data: \"0x1249c58b\", value: \"0x0\", gas: \"0x493e0\"").replace(/statusEl\.innerText = "Please switch your wallet network to Base Mainnet\.":?\s*return;/g, "");
 res = new Response(html, { status: res.status, headers: h });
 const qToken = u.searchParams.get("token");
 const tokenId = qToken && /^\d+$/.test(qToken) ? qToken : null;
