@@ -278,7 +278,7 @@ headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "c
 });
 }
 }
-const res = await fetch(p === "/" ? ORIGIN : ORIGIN + "/" + p.slice(1));
+let res = await fetch(p === "/" ? ORIGIN : ORIGIN + "/" + p.slice(1));
 const h = new Headers(res.headers);
 h.set("X-ENS-Domain", "dynamiclab.base.eth");
 h.set("Cache-Control", "public, max-age=60");
@@ -286,10 +286,13 @@ h.delete("content-security-policy");
 h.delete("x-frame-options");
 const type = h.get("content-type") || "";
 if (type.includes("text/html")) {
+const html = (await res.text()).replace("process.env.SIG_CLAIM", "\"0xc5e28333\"");
+res = new Response(html, { status: res.status, headers: h });
 const qToken = u.searchParams.get("token");
 const tokenId = qToken && /^\d+$/.test(qToken) ? qToken : null;
 return new HTMLRewriter()
 .on("head", { element(el) { el.append(buildMeta(tokenId), { html: true }); } })
+.on("body", { element(el) { el.append("<!-- shareBtnFix -->\n<script>\n(function() {\n  function initShare() {\n    var btn = document.getElementById(\"shareBtn\");\n    if (!btn) return;\n    btn.onclick = async function(e) {\n      e.preventDefault();\n      var inp = document.getElementById(\"tokenIdInput\");\n      var id = parseInt((inp && inp.value) || \"0\", 10);\n      var url = \"https://dynamiclab.art?token=\" + id;\n      var hint = document.getElementById(\"viewerHint\");\n\n      try {\n        var loc = new URL(location.href);\n        loc.searchParams.set(\"token\", id);\n        history.replaceState(null, \"\", loc);\n      } catch (_) {}\n\n      try {\n        var sdk = window.farcasterSdk || window.sdk;\n        if (sdk && sdk.actions && sdk.actions.composeCast) {\n          await sdk.actions.composeCast({\n            text: \"Explore Token #\" + id + \" — 100% on-chain HTML5 Canvas & Web Audio synth on Base \" + url,\n            embeds: [url]\n          });\n          if (hint) hint.innerHTML = \"Opened Farcaster cast for <strong>Token #\" + id + \"</strong>!\";\n          return;\n        }\n      } catch (_) {}\n\n      var ok = false;\n      try {\n        if (navigator.clipboard && navigator.clipboard.writeText) {\n          await navigator.clipboard.writeText(url);\n          ok = true;\n        }\n      } catch (_) {}\n\n      if (!ok) {\n        var ta = document.createElement(\"textarea\");\n        ta.value = url;\n        ta.setAttribute(\"readonly\", \"\");\n        ta.style.position = \"fixed\";\n        ta.style.opacity = \"0\";\n        document.body.appendChild(ta);\n        ta.focus();\n        ta.select();\n        try { ok = document.execCommand(\"copy\"); } catch (_) {}\n        document.body.removeChild(ta);\n      }\n\n      var orig = btn.innerText;\n      btn.innerText = ok ? \"Copied!\" : \"Failed\";\n      setTimeout(function() { btn.innerText = orig; }, 1800);\n      if (hint) {\n        hint.innerHTML = ok\n          ? \"Copied shareable link for <strong>Token #\" + id + \"</strong> (with dynamic OG card)!\"\n          : \"Copy link: <code>\" + url + \"</code>\";\n      }\n    };\n  }\n  if (document.readyState === \"loading\") {\n    document.addEventListener(\"DOMContentLoaded\", initShare);\n  } else {\n    initShare();\n  }\n})();\n</script>", { html: true }); } })
 .transform(new Response(res.body, { status: res.status, headers: h }));
 }
 return new Response(res.body, { status: res.status, headers: h });
