@@ -1,4 +1,4 @@
-const ORIGIN = atob("aHR0cHM6Ly9pcnlzLnh5eg==");
+const ORIGIN = atob("aHR0cHM6Ly9nYXRld2F5LmlyeXMueHl6LzdMbzRYOHoxOUo4SHRlemdXWThHdnpFMXlyYmJZeW9ZeVZVREtRNmt1WmdE");
 const SITE_URL = atob("aHR0cHM6Ly9keW5hbWljbGFiLmFydA==");
 const SVG_NS = atob("aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=");
 const SDK_URL = atob("aHR0cHM6Ly9lc20uc2gvQGZhcmNhc3Rlci9taW5pYXBwLXNkaw==");
