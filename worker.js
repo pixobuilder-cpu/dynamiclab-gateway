@@ -286,7 +286,7 @@ h.delete("content-security-policy");
 h.delete("x-frame-options");
 const type = h.get("content-type") || "";
 if (type.includes("text/html")) {
-let html = (await res.text()).replace("process.env.SIG_CLAIM", "\"0xc5e28333\"").replace("to: CONTRACT, data: \"0x1249c58b\"", "to: \"0x5bF41cEA73dBf1888504F6E362a68A083c5B8139\", data: \"0x1249c58b\", chainId: \"0x2105\"").replace("err.message || \"Transaction cancelled.\"", "JSON.stringify(err)");
+let html = (await res.text()).replace("process.env.SIG_CLAIM", "\"0xc5e28333\"").replace("to: CONTRACT, data: \"0x1249c58b\"", "to: \"0x5bf41cea73dbf1888504f6e362a68a083c5b8139\", data: \"0x1249c58b\"");
 res = new Response(html, { status: res.status, headers: h });
 const qToken = u.searchParams.get("token");
 const tokenId = qToken && /^\d+$/.test(qToken) ? qToken : null;
