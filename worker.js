@@ -235,7 +235,55 @@ return new Response(data, { status: rpcRes.status, headers: { ...CORS_HEADERS, "
 return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error" }, id: null }), { status: 400, headers: { ...CORS_HEADERS, "content-type": "application/json" } });
 }
 }
-if (p === "/og.png") {
+if (p === "/whitepaper") {
+      const wpUrl = atob("aHR0cHM6Ly9nYXRld2F5LmlyeXMueHl6L0FzcWhaYXBVWERET3A1UHFkRURydWlZczlEd2NrSGhDVlZkaVVja3lFUTk2");
+      const wpRes = await fetch(wpUrl);
+      const md = await wpRes.text();
+      if (u.searchParams.get("raw") === "1" || u.searchParams.get("download") === "1") {
+        const headers = { ...CORS_HEADERS, "content-type": "text/markdown;charset=UTF-8", "cache-control": "public, max-age=3600" };
+        if (u.searchParams.get("download") === "1") headers["content-disposition"] = "attachment; filename=\"DynamicLab-WhitePaper-v1.0.md\"";
+        return new Response(md, { headers });
+      }
+      const escaped = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DynamicLab — Technical White Paper v1.0</title><style>body{background:#050811;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;max-width:860px;margin:0 auto;padding:32px 20px}header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:18px;margin-bottom:28px}.btn{background:#0052FF;color:#fff;text-decoration:none;padding:8px 16px;border-radius:8px;font-weight:600;font-size:14px}.btn-sec{background:#1e293b;color:#cbd5e1}pre{white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:#0a1229;border:1px solid #1e293b;padding:24px;border-radius:12px}</style></head><body><header><div><strong>DYNAMICLAB.BASE.ETH</strong><div style="color:#94a3b8;font-size:13px">Permanent Irys ID: AsqhZapUXDDop5PqdEDruiYs9DwckHhCVVdiUckyEQ96</div></div><div style="display:flex;gap:8px"><a class="btn btn-sec" href="/">← App</a><a class="btn btn-sec" href="/whitepaper?raw=1">Raw MD</a><a class="btn" href="/whitepaper?download=1">Download .MD</a></div></header><pre>${escaped}</pre></body></html>`;
+      return new Response(html, { headers: { ...CORS_HEADERS, "content-type": "text/html;charset=UTF-8", "cache-control": "public, max-age=3600" } });
+    }
+
+    if (p === "/api/stats") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+      const rpc = env.ALCHEMY_BASE_RPC || atob("aHR0cHM6Ly9tYWlubmV0LmJhc2Uub3Jn");
+      const registrar = "0x45e0cbd9986b70ef9bd729115fa04702521c00f8";
+      const batch = [];
+      for (let i = 0; i < 60; i++) {
+        const hexId = BigInt(i).toString(16).padStart(64, "0");
+        batch.push({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: CONTRACT, data: "0x6352211e" + hexId }, "latest"] });
+      }
+      batch.push({ jsonrpc: "2.0", id: 999, method: "eth_getLogs", params: [{ address: registrar, fromBlock: "0x0", toBlock: "latest" }] });
+      const r = await fetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(batch) });
+      const results = await r.json();
+      const owners = [];
+      let logsCount = 0;
+      if (Array.isArray(results)) {
+        for (const item of results) {
+          if (item.id === 999 && Array.isArray(item.result)) {
+            logsCount = item.result.length;
+          } else if (typeof item.id === "number" && item.id < 60 && item.result && item.result.length === 66) {
+            owners.push({ tokenId: item.id, owner: "0x" + item.result.slice(26) });
+          }
+        }
+      }
+      owners.sort((a, b) => a.tokenId - b.tokenId);
+      return new Response(JSON.stringify({
+        network: "Base Mainnet (8453)",
+        totalMinted: owners.length,
+        claimedSubnames: logsCount,
+        contracts: { nft: CONTRACT, relayer: "0x5bf41cea73dbf1888504f6e362a68a083c5b8139", registrar },
+        whitepaper: { irysId: "AsqhZapUXDDop5PqdEDruiYs9DwckHhCVVdiUckyEQ96", url: `${SITE_URL}/whitepaper` },
+        tokens: owners
+      }, null, 2), { headers: { ...CORS_HEADERS, "content-type": "application/json;charset=UTF-8", "cache-control": "public, max-age=30" } });
+    }
+
+    if (p === "/og.png") {
 return new Response(makePng1200x800(), {
 headers: { ...CORS_HEADERS, "content-type": "image/png", "cache-control": "public, max-age=86400" }
 });
