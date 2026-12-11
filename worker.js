@@ -184,7 +184,7 @@ function buildMeta(tokenId) {
 <meta name="fc:frame" content='${frameJson}' />
 <script type="module">
   import { sdk } from "${SDK_URL}";
-  const callReady = async () => { try { await sdk.actions.ready(); } catch (e) {} };
+  window.farcasterSdk = sdk; const callReady = async () => { try { await sdk.actions.ready(); if (!window.ethereum && sdk.wallet?.getEthereumProvider) { window.ethereum = await sdk.wallet.getEthereumProvider(); } } catch (e) {} };
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", callReady); } else { callReady(); }
 </script>
 `;
