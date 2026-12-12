@@ -236,7 +236,7 @@ return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, mess
 }
 }
 if (p === "/whitepaper" || p === "/whitepaper/") {
-      const wpUrl = atob("aHR0cHM6Ly9nYXRld2F5LmlyeXMueHl6L0FzcWhaYXBVWERET3A1UHFkRURydWlZczlEd2NrSGhDVlZkaVVja3lFUTk2");
+      const wpUrl = atob("aHR0cHM6Ly9nYXRld2F5LmlyeXMueHl6L0FzcWhaYXBVWEREb3A1UHFkRURydWlZczlEd2NrSGhDVlZkaVVja3lFUTk2");
       const wpRes = await fetch(wpUrl);
       const md = await wpRes.text();
       if (u.searchParams.get("raw") === "1" || u.searchParams.get("download") === "1") {
