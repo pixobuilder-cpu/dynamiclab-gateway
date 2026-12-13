@@ -1,0 +1,13 @@
+# DynamicLab — Contexte Production (13 déc. 2026)
+- Domaine : https://dynamiclab.art (Cloudflare Worker dynamiclab-gateway, 2FA, SSL Full Strict, TLS 1.2+, 301 www->root, Google Search Console indexé)
+- ENS : dynamiclab.base.eth | Contenthash EIP-1577 : 0x90b2ca05ed6a560e0cda980e4b0a18d670fc27ac0b9d7a2636ca97d449a106742cd77219
+- Contrats Base Mainnet (8453) :
+  - TrueOnChainManifesto : 0x3cd07FC17936c488d58f3A37396f5b05495e25D1
+  - FarcasterMintRelayer : 0x5bF41cEA73dBf1888504F6E362a68A083c5B8139
+  - SubnameRegistrar : 0x45E0CBd9986B70eF9bD729115fa04702521c00F8
+  - DynamicLabFactory (Verified exact_match) : 0x7491718dF194576450C4b423D18e311c64A40bA3
+    - [0] DynamicLab M2M #1 : 0x893318CaBDa5e70CeD71A7206fBafC7320E560aB
+    - [1] Space Drum #1 : 0xb03FAEbDCa4F551859d549087805426f7CaeFC9B
+    - [2] Cosmic Steel Drum #1 : 0x67B901aa1Df21244B682165098f681D6026Eacbc
+    - [3] Orbit Echoes #1 : 0x42227bc7744E98b8A373Cae2338640d38a4B9946
+- Endpoints & UI : /robots.txt, /sitemap.xml, /api/studio/encode (M2M), onglet NFT Studio (audio preview + Factory showcase + 1-click deploy)
