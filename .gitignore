@@ -2,3 +2,12 @@
 .dev.vars
 node_modules/
 .wrangler/
+.env
+.env.*
+*.bak
+*.pre_fix
+*.diag
+*.clean_bak
+*.farcaster_ok
+node_modules/
+.wrangler/

@@ -1,0 +1,214 @@
+<style>
+@keyframes dlSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.dl-vinyl-spin { animation: dlSpin 8s linear infinite; }
+.dl-vinyl-paused { animation-play-state: paused; }
+</style>
+<script>
+(function(){
+  const FACTORY_V3 = "0x1c160370413eA6EE955E744961da9C0dc1Ed23c9";
+  const SCAN_URL = "https://blockscout.com" + FACTORY_V3;
+  const OS_ITEM_BASE = atob("aHR0cHM6Ly9vcGVuc2VhLmlvL2l0ZW0vYmFzZS8=") + FACTORY_V3 + "/";
+
+  function encodeMintStudioMedia(name, desc, provider, imageId, mediaId, mediaType, useOnChainSvg) {
+    const selector = "0x84191d0e";
+    const enc = new TextEncoder();
+    const strings = [name, desc, provider, imageId, mediaId, mediaType].map(s => enc.encode(s));
+    const pad32 = (n) => n.toString(16).padStart(64, "0");
+
+    let head = "";
+    let tail = "";
+    let currentOffset = 7 * 32;
+
+    for (let i = 0; i < 6; i++) {
+      head += pad32(currentOffset);
+      const bytes = strings[i];
+      const paddedLen = Math.ceil(bytes.length / 32) * 32;
+      let hexBytes = Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+      hexBytes = hexBytes.padEnd(paddedLen * 2, "0");
+      tail += pad32(bytes.length) + hexBytes;
+      currentOffset += 32 + paddedLen;
+    }
+    head += pad32(useOnChainSvg ? 1 : 0);
+    return selector + head + tail;
+  }
+
+  function mountStudio(){
+    const nav = document.getElementById('dl-hub-nav'), mkt = document.getElementById('dl-panel-market');
+    if(!nav || !mkt || document.getElementById('dl-panel-studio')) return;
+
+    const b = document.createElement('button');
+    b.className = 'dl-tab';
+    b.setAttribute('data-tab', 'studio');
+    b.textContent = 'NFT Studio';
+    nav.appendChild(b);
+
+    const d = document.createElement('div');
+    d.id = 'dl-panel-studio';
+    d.className = 'dl-panel';
+    d.innerHTML = [
+      "<div style='margin-bottom:12px'><strong style='color:#fff;font-size:15px'>DynamicLab NFT Studio V3 (Multimédia Base + IPFS / Irys)</strong><div style='font-size:12px;color:#94a3b8'>Importez n'importe quelle image + un fichier MP3 : votre image tournera automatiquement au rythme de la musique sur OpenSea.</div></div>",
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'><input id='st-name' value='DynamicLab Artifact' placeholder='Titre du NFT' style='flex:1;min-width:160px;background:#050811;border:1px solid #334155;color:#fff;padding:8px;border-radius:8px;font-family:monospace'><select id='st-provider' style='background:#050811;border:1px solid #334155;color:#38bdf8;padding:8px;border-radius:8px;font-size:12px;font-family:monospace'><option value='ipfs'>Upload Fichiers (Pinata IPFS)</option><option value='irys'>ID Existant (Irys TX ID)</option></select></div>",
+      "<input id='st-desc' value='Created on DynamicLab Studio (Base Mainnet)' placeholder='Description' style='width:100%;box-sizing:border-box;background:#050811;border:1px solid #334155;color:#cbd5e1;padding:8px;border-radius:8px;margin-bottom:10px;font-size:12px'>",
+      "<div id='st-file-box' style='display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px;background:#050811;border:1px solid #1e293b;border-radius:8px;font-size:12px;color:#cbd5e1'><label><strong>1. Fichier Audio / Vidéo / Image</strong> (MP3 recommandé pour OpenSea) :<input id='st-main-file' type='file' accept='audio/mpeg,audio/mp3,video/mp4,image/gif,image/png,image/jpeg,image/webp' style='display:block;margin-top:4px;color:#38bdf8'></label><div id='st-cover-wrap' style='display:block;margin-top:6px;padding-top:8px;border-top:1px dashed #334155'><label><strong>2. Image de pochette</strong> (Tournera avec le son — sinon SVG on-chain) :<input id='st-cover-file' type='file' accept='image/png,image/jpeg,image/webp' style='display:block;margin-top:4px;color:#2dd4bf'></label></div></div>",
+      "<div id='st-irys-box' style='display:none;flex-direction:column;gap:8px;margin-bottom:12px;padding:10px;background:#050811;border:1px solid #1e293b;border-radius:8px'><input id='st-irys-img' placeholder='Irys Image TX ID (vide = SVG on-chain)' style='background:#0f172a;border:1px solid #334155;color:#fff;padding:7px;border-radius:6px;font-family:monospace;font-size:12px'><input id='st-irys-media' placeholder='Irys Audio/Video TX ID' style='background:#0f172a;border:1px solid #334155;color:#fff;padding:7px;border-radius:6px;font-family:monospace;font-size:12px'></div>",
+      "<div id='st-preview-bar' style='display:none;align-items:center;gap:14px;padding:10px;margin-bottom:12px;background:#050811;border:1px solid #1e293b;border-radius:10px'><div style='position:relative;width:68px;height:68px;flex-shrink:0'><img id='st-disc-img' src='' style='width:68px;height:68px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8' class='dl-vinyl-spin dl-vinyl-paused' /><div style='position:absolute;top:50%;left:50%;width:14px;height:14px;background:#050811;border:2px solid #38bdf8;border-radius:50%;transform:translate(-50%,-50%)'></div></div><div style='flex:1;min-width:180px'><div style='font-size:11px;color:#38bdf8;margin-bottom:4px;font-family:monospace'>Aperçu du rendu rotatif OpenSea :</div><audio id='st-audio-prev' controls style='width:100%;height:32px'></audio></div></div>",
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px'><button id='st-mint-btn' type='button' class='dl-tab active' style='font-size:13px;padding:9px 16px'>Uploader &amp; Minter sur Base</button><span id='st-msg' style='font-family:monospace;font-size:12px;color:#2dd4bf'></span></div>",
+      "<div id='st-list' style='background:#050811;border:1px solid #1e293b;border-radius:8px;padding:8px;font-family:monospace;font-size:11px;color:#94a3b8;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between'><span>Factory V3 (Verified): <a href='" + SCAN_URL + "' target='_blank' style='color:#38bdf8;text-decoration:underline'>0x1c16...23c9</a></span><span style='display:flex;gap:6px;align-items:center'><select id='st-showcase' style='background:#0f172a;border:1px solid #334155;color:#e2e8f0;padding:4px 8px;border-radius:6px;font-size:11px'><option value='" + OS_ITEM_BASE + "2'>#2 Chute Céleste (MP3)</option><option value='" + atob("aHR0cHM6Ly9vcGVuc2VhLmlvL2Fzc2V0cy9iYXNlLzB4YjE3MDJiNTRmZDAyMWE4MjI2YjYwYWYyOTQ2NWQ2OGY0NTdjNWZkZg==") + "'>#0 Bluejay (v2)</option><option value='" + atob("aHR0cHM6Ly9vcGVuc2VhLmlvL2Fzc2V0cy9iYXNlLzB4YjAzRkFFYkRDYTRGNTU1MTg1OWQ1NDkwODc4MDU0MjZmN0NhZUZDOUI=") + "'>#1 Space Drum</option></select><a id='st-os-link' href='" + OS_ITEM_BASE + "2' target='_blank' class='dl-mini-btn'>OpenSea</a></span></div>"
+    ].join("");
+    mkt.after(d);
+
+    nav.querySelectorAll('.dl-tab').forEach(btn => {
+      btn.onclick = () => {
+        nav.querySelectorAll('.dl-tab').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        const t = btn.getAttribute('data-tab');
+        document.getElementById('dl-panel-gallery')?.classList.toggle('active', t === 'gallery');
+        document.getElementById('dl-panel-market')?.classList.toggle('active', t === 'market');
+        document.getElementById('dl-panel-studio')?.classList.toggle('active', t === 'studio');
+      };
+    });
+
+    const provSel = document.getElementById('st-provider');
+    const fileBox = document.getElementById('st-file-box');
+    const irysBox = document.getElementById('st-irys-box');
+    const mainFile = document.getElementById('st-main-file');
+    const coverWrap = document.getElementById('st-cover-wrap');
+    const coverFile = document.getElementById('st-cover-file');
+    const prevBar = document.getElementById('st-preview-bar');
+    const discImg = document.getElementById('st-disc-img');
+    const audPrev = document.getElementById('st-audio-prev');
+    const msg = document.getElementById('st-msg');
+    const scSel = document.getElementById('st-showcase');
+    const osLnk = document.getElementById('st-os-link');
+
+    if(scSel && osLnk) scSel.onchange = () => { osLnk.href = scSel.value; };
+
+    audPrev.onplay = () => discImg.classList.remove('dl-vinyl-paused');
+    audPrev.onpause = () => discImg.classList.add('dl-vinyl-paused');
+    audPrev.onended = () => discImg.classList.add('dl-vinyl-paused');
+
+    provSel.onchange = () => {
+      const isIrys = provSel.value === 'irys';
+      fileBox.style.display = isIrys ? 'none' : 'flex';
+      irysBox.style.display = isIrys ? 'flex' : 'none';
+    };
+
+    function getMediaType(f) {
+      if (!f) return 'image';
+      if (f.type.startsWith('audio/')) return 'audio';
+      if (f.type.startsWith('video/')) return 'video';
+      if (f.type === 'image/gif') return 'gif';
+      return 'image';
+    }
+
+    function updatePreview() {
+      const f = mainFile.files.item(0);
+      const cf = coverFile.files.item(0);
+      if (!f) return;
+      const t = getMediaType(f);
+      coverWrap.style.display = (t === 'audio' || t === 'video') ? 'block' : 'none';
+
+      if (t === 'audio') {
+        prevBar.style.display = 'flex';
+        audPrev.src = URL.createObjectURL(f);
+        if (cf) {
+          discImg.src = URL.createObjectURL(cf);
+        } else {
+          const ns = atob('aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmc=');
+          const svg = "<svg xmlns='" + ns + "' viewBox='0 0 200 200'><rect width='200' height='200' fill='#0f172a'/><circle cx='100' cy='100' r='70' fill='#0284c7' stroke='#38bdf8' stroke-width='4'/></svg>";
+          discImg.src = 'data:image/svg+xml;base64,' + btoa(svg);
+        }
+      } else {
+        prevBar.style.display = 'none';
+      }
+
+      if (f.name.toLowerCase().endsWith('.wav')) {
+        msg.textContent = 'Note: Préférez le .MP3 pour le lecteur rotatif OpenSea.';
+      } else {
+        msg.textContent = '';
+      }
+    }
+
+    mainFile.onchange = updatePreview;
+    coverFile.onchange = updatePreview;
+
+    async function uploadFile(file) {
+      const fd = new FormData();
+fd.append('file', file);
+fd.append('provider', 'ipfs');
+const r = await fetch('/api/upload-media', { method: 'POST', body: fd });
+const j = await r.json();
+if (!r.ok || !j.ok) throw new Error(j.error || 'Upload IPFS echoue');
+return j.cid;
+}
+const __dlProviders = new Array();
+window.addEventListener('eip6963:announceProvider', e => { if (e && e.detail && e.detail.provider) __dlProviders.push(e.detail); });
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+document.getElementById('st-mint-btn').onclick = async () => {
+const btn = document.getElementById('st-mint-btn');
+try {
+const name = document.getElementById('st-name').value.trim() || 'DynamicLab Artifact';
+const desc = document.getElementById('st-desc').value.trim() || 'DynamicLab Studio V3 on Base';
+const provider = provSel.value;
+let imageId = '';
+let mediaId = '';
+let mediaType = 'image';
+let useOnChainSvg = false;
+btn.disabled = true;
+if (provider === 'ipfs') {
+const f = mainFile.files.item(0);
+if (!f) { msg.textContent = 'Selectionnez un fichier d abord.'; btn.disabled = false; return; }
+mediaType = getMediaType(f);
+if (mediaType === 'image' || mediaType === 'gif') {
+msg.textContent = 'Upload image vers Pinata IPFS...';
+imageId = await uploadFile(f);
+if (mediaType === 'gif') mediaId = imageId;
+} else {
+msg.textContent = 'Upload ' + mediaType.toUpperCase() + ' vers Pinata IPFS...';
+mediaId = await uploadFile(f);
+const cf = coverFile.files.item(0);
+if (cf) {
+msg.textContent = 'Upload pochette vers Pinata IPFS...';
+imageId = await uploadFile(cf);
+} else {
+useOnChainSvg = true;
+}
+}
+} else {
+imageId = document.getElementById('st-irys-img').value.trim();
+mediaId = document.getElementById('st-irys-media').value.trim();
+if (!imageId && !mediaId) { msg.textContent = 'Entrez un TX ID Irys.'; btn.disabled = false; return; }
+if (!imageId) useOnChainSvg = true;
+mediaType = mediaId ? 'audio' : 'image';
+}
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+await new Promise(r => setTimeout(r, 100));
+const picked = __dlProviders.find(x => /metamask|rabby/i.test(x && x.info && x.info.name || '')) || __dlProviders.find(x => /coinbase/i.test(x && x.info && x.info.name || '')) || __dlProviders.at(0);
+const pv = picked ? picked.provider : window.ethereum;
+if (!pv || typeof pv.request !== 'function') { msg.textContent = 'Connectez votre wallet Base.'; btn.disabled = false; return; }
+const ac = await pv.request({ method: 'eth_requestAccounts' });
+msg.textContent = 'Confirmez dans votre wallet...';
+try { await pv.request({ method: 'wallet_switchEthereumChain', params: new Array({ chainId: '0x2105' }) }); } catch (_) {}
+const calldata = encodeMintStudioMedia(name, desc, provider, imageId, mediaId, mediaType, useOnChainSvg);
+const txHash = await pv.request({
+method: 'eth_sendTransaction',
+params: new Array({ from: ac.at(0), to: FACTORY_V3, value: '0x0', data: calldata, chainId: '0x2105' })
+});
+msg.innerHTML = 'Mint confirme ! Tx: ' + String(txHash).slice(0, 12) + '... Explorer ↗';
+fetch('/api/refresh-nft', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ contractAddress: FACTORY_V3, tokenId: 'latest' })
+}).catch(() => {});
+} catch (e) {
+msg.textContent = String(e && e.message || e).slice(0, 75);
+} finally {
+btn.disabled = false;
+}
+};
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', mountStudio);
+else mountStudio();
+setTimeout(mountStudio, 800);
+})();
+</script>
