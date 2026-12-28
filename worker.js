@@ -478,7 +478,7 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DynamicLab — Constellation Mesh AI Agents (ERC-8004)</title>
+  <title>DynamicLab - Constellation Mesh AI Agents (ERC-8004)</title>
   <style>
     :root { --bg:#030712; --card:#0b1120; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --green:#34d399; }
     * { box-sizing:border-box; }
@@ -503,6 +503,7 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
     .console-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
     select, input { font-family:inherit; font-size:12px; background:#020617; color:#fff; border:1px solid #334155; border-radius:8px; padding:9px 12px; }
     .log { background:#020617; border:1px solid var(--border); border-radius:8px; padding:14px; min-height:180px; max-height:380px; overflow-y:auto; font-size:12px; white-space:pre-wrap; margin-bottom:12px; }
+    .msg { margin-bottom:12px; }
     form { display:flex; gap:8px; }
     input { flex:1; }
     footer { margin-top:20px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--muted); }
@@ -517,7 +518,7 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
         <div class="sub">Autonomous Multi-Agent Network &amp; x402 Micropayments on Base Mainnet (Chain ID 8453)</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <a class="pill" href="https://basescan.org" target="_blank">Whitelist Verified</a>
+        <a class="pill" href="https://basescan.org/address/0xb4a749125c1c197ac438ff4794a5c350da337af3#code" target="_blank">Whitelist Verified</a>
         <a class="back" href="/">Back to Studio</a>
       </div>
     </header>
@@ -533,7 +534,7 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
           <option value="1243655">#1243655 - trading-app (DeFi &amp; Base Markets)</option>
         </select>
       </div>
-      <div id="chat-log" class="log">Select an ERC-8004 agent above and send a prompt (ex: "Analyse la liquidite USDC sur Base")...</div>
+      <div id="chat-log" class="log"><div class="msg" style="color:#94a3b8">Select an ERC-8004 agent above and send a prompt...</div></div>
       <form id="chat-form">
         <input id="chat-input" type="text" maxlength="800" placeholder="Ask #1238760, #1242704 or #1243655..." required />
         <button id="chat-btn" type="submit" class="btn btn-primary">Send A2A</button>
@@ -541,21 +542,21 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
     </div>
 
     <footer>
-      <span>ERC-8004 Registry: <a href="https://basescan.org" target="_blank">0x8004...a432</a></span>
-      <span>Whitelist Guard: <a href="https://basescan.org" target="_blank">0xb4a7...7af3</a></span>
-      <span>Safe Treasury (x402): <a href="https://basescan.org" target="_blank">0xEddD...d306</a></span>
+      <span>ERC-8004 Registry: <a href="https://basescan.org/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" target="_blank">0x8004...a432</a></span>
+      <span>Whitelist Guard: <a href="https://basescan.org/address/0xb4a749125c1c197ac438ff4794a5c350da337af3#code" target="_blank">0xb4a7...7af3</a></span>
+      <span>Safe Treasury (x402): <a href="https://basescan.org/address/0xEddDFd45D883a216C98C0Ca3f4663db3033dd306" target="_blank">0xEddD...d306</a></span>
     </footer>
   </div>
 
   <script>
-    fetch("/api/mesh/status").then(r => r.json()).then(data => {
-      const grid = document.getElementById("agents-grid");
+    fetch("/api/mesh/status").then(function(r) { return r.json(); }).then(function(data) {
+      var grid = document.getElementById("agents-grid");
       if (!data.nodes) return;
       grid.innerHTML = "";
-      data.nodes.forEach(n => {
-        const m = n.manifest || {};
-        const a2a = (m.services && m.services[0] && m.services[0].endpoint) || n.url;
-        const card = document.createElement("div");
+      data.nodes.forEach(function(n) {
+        var m = n.manifest || {};
+        var a2a = (m.services && m.services[0] && m.services[0].endpoint) || n.url;
+        var card = document.createElement("div");
         card.className = "card";
         card.innerHTML =
           '<div><div class="card-top"><span class="agent-id">#' + n.id + ' ' + (m.name || n.role) + '</span><span class="status">' + (n.online ? 'ONLINE' : 'OFFLINE') + '</span></div>' +
@@ -565,52 +566,63 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
           '<a class="btn" href="' + n.url + '" target="_blank">agent.json</a>' +
           '<button type="button" class="btn btn-copy">Copy A2A</button>' +
           '</div>';
-        card.querySelector(".btn-sel").onclick = () => {
+        card.querySelector(".btn-sel").onclick = function() {
           document.getElementById("agent-select").value = String(n.id);
           document.getElementById("chat-input").focus();
         };
-        card.querySelector(".btn-copy").onclick = (ev) => {
+        card.querySelector(".btn-copy").onclick = function(ev) {
           navigator.clipboard.writeText(a2a);
           ev.target.textContent = "Copied!";
-          setTimeout(() => { ev.target.textContent = "Copy A2A"; }, 1200);
+          setTimeout(function() { ev.target.textContent = "Copy A2A"; }, 1200);
         };
         grid.appendChild(card);
       });
     });
 
-    const form = document.getElementById("chat-form");
-    const input = document.getElementById("chat-input");
-    const select = document.getElementById("agent-select");
-    const log = document.getElementById("chat-log");
-    const btn = document.getElementById("chat-btn");
+    var form = document.getElementById("chat-form");
+    var input = document.getElementById("chat-input");
+    var select = document.getElementById("agent-select");
+    var log = document.getElementById("chat-log");
+    var btn = document.getElementById("chat-btn");
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const prompt = input.value.trim();
-      if (!prompt) return;
-      const agentId = Number(select.value);
-      const label = select.options[select.selectedIndex].text;
-      log.innerHTML += "\n\n<span style='color:#94a3b8'>&gt; You [" + label + "]:</span> " + prompt.replace(/</g, "&lt;");
+    function appendMsg(prefix, color, text) {
+      var div = document.createElement("div");
+      div.className = "msg";
+      var b = document.createElement("strong");
+      b.style.color = color;
+      b.textContent = prefix + " ";
+      var span = document.createElement("span");
+      span.textContent = text;
+      div.appendChild(b);
+      div.appendChild(span);
+      log.appendChild(div);
       log.scrollTop = log.scrollHeight;
+    }
+
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+      var prompt = input.value.trim();
+      if (!prompt) return;
+      var agentId = Number(select.value);
+      var label = select.options[select.selectedIndex].text;
+      appendMsg("> You [" + label + "]:", "#94a3b8", prompt);
       input.value = "";
       btn.disabled = true;
       btn.textContent = "Thinking...";
 
       try {
-        const res = await fetch("/api/mesh/chat", {
+        var res = await fetch("/api/mesh/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ agentId, prompt })
+          body: JSON.stringify({ agentId: agentId, prompt: prompt })
         });
-        const data = await res.json();
-        const reply = (data.reply || data.error || "No response").replace(/</g, "&lt;");
-        log.innerHTML += "\n<span style='color:#34d399'>&lt; Agent #" + agentId + ":</span> " + reply;
+        var data = await res.json();
+        appendMsg("< Agent #" + agentId + ":", "#34d399", data.reply || data.error || "No response");
       } catch (err) {
-        log.innerHTML += "\n<span style='color:#f87171'>! Error: " + String(err) + "</span>";
+        appendMsg("! Error:", "#f87171", String(err));
       } finally {
         btn.disabled = false;
         btn.textContent = "Send A2A";
-        log.scrollTop = log.scrollHeight;
       }
     });
   </script>
