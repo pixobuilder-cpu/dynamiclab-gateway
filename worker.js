@@ -513,12 +513,12 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
   <div class="wrap">
     <header>
       <div>
-        <h1>DYNAMICLAB.BASE.ETH • Constellation Mesh (ERC-8004)</h1>
+        <h1>DYNAMICLAB.BASE.ETH - Constellation Mesh (ERC-8004)</h1>
         <div class="sub">Autonomous Multi-Agent Network &amp; x402 Micropayments on Base Mainnet (Chain ID 8453)</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <a class="pill" href="https://basescan.org/address/0xb4a749125c1c197ac438ff4794a5c350da337af3#code" target="_blank">🛡️ Whitelist Verified</a>
-        <a class="back" href="/">← Back to Studio</a>
+        <a class="pill" href="https://basescan.org" target="_blank">Whitelist Verified</a>
+        <a class="back" href="/">Back to Studio</a>
       </div>
     </header>
 
@@ -526,14 +526,14 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
 
     <div class="console">
       <div class="console-head">
-        <strong style="color:var(--accent);font-size:13px">Live A2A Console — Direct Agent Dialogue</strong>
+        <strong style="color:var(--accent);font-size:13px">Live A2A Console - Direct Agent Dialogue</strong>
         <select id="agent-select">
-          <option value="1238760">#1238760 — dynamiclab (Master Node)</option>
-          <option value="1242704">#1242704 — meme-agents (Web3 &amp; Sentiment)</option>
-          <option value="1243655">#1243655 — trading-app (DeFi &amp; Base Markets)</option>
+          <option value="1238760">#1238760 - dynamiclab (Master Node)</option>
+          <option value="1242704">#1242704 - meme-agents (Web3 &amp; Sentiment)</option>
+          <option value="1243655">#1243655 - trading-app (DeFi &amp; Base Markets)</option>
         </select>
       </div>
-      <div id="chat-log" class="log">Select an ERC-8004 agent above and send a prompt to interact live on Base Mainnet...</div>
+      <div id="chat-log" class="log">Select an ERC-8004 agent above and send a prompt (ex: "Analyse la liquidite USDC sur Base")...</div>
       <form id="chat-form">
         <input id="chat-input" type="text" maxlength="800" placeholder="Ask #1238760, #1242704 or #1243655..." required />
         <button id="chat-btn" type="submit" class="btn btn-primary">Send A2A</button>
@@ -541,9 +541,9 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
     </div>
 
     <footer>
-      <span>ERC-8004 Registry: <a href="https://basescan.org/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" target="_blank">0x8004...a432</a></span>
-      <span>Whitelist Guard: <a href="https://basescan.org/address/0xb4a749125c1c197ac438ff4794a5c350da337af3#code" target="_blank">0xb4a7...7af3</a></span>
-      <span>Safe Treasury (x402): <a href="https://basescan.org/address/0xEddDFd45D883a216C98C0Ca3f4663db3033dd306" target="_blank">0xEddD...d306</a></span>
+      <span>ERC-8004 Registry: <a href="https://basescan.org" target="_blank">0x8004...a432</a></span>
+      <span>Whitelist Guard: <a href="https://basescan.org" target="_blank">0xb4a7...7af3</a></span>
+      <span>Safe Treasury (x402): <a href="https://basescan.org" target="_blank">0xEddD...d306</a></span>
     </footer>
   </div>
 
@@ -551,18 +551,31 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
     fetch("/api/mesh/status").then(r => r.json()).then(data => {
       const grid = document.getElementById("agents-grid");
       if (!data.nodes) return;
-      grid.innerHTML = data.nodes.map(n => {
+      grid.innerHTML = "";
+      data.nodes.forEach(n => {
         const m = n.manifest || {};
         const a2a = (m.services && m.services[0] && m.services[0].endpoint) || n.url;
-        return '<div class="card">' +
-          '<div><div class="card-top"><span class="agent-id">#' + n.id + ' ' + (m.name || n.role) + '</span><span class="status">' + (n.online ? '● ONLINE' : '● OFFLINE') + '</span></div>' +
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML =
+          '<div><div class="card-top"><span class="agent-id">#' + n.id + ' ' + (m.name || n.role) + '</span><span class="status">' + (n.online ? 'ONLINE' : 'OFFLINE') + '</span></div>' +
           '<div class="desc">' + (m.description || n.role) + '</div></div>' +
           '<div class="actions">' +
-          '<button type="button" class="btn btn-primary" onclick="document.getElementById(\'agent-select\').value=\'' + n.id + '\';document.getElementById(\'chat-input\').focus()">Select</button>' +
-          '<a class="btn" href="' + n.url + '" target="_blank">agent.json ↗</a>' +
-          '<button type="button" class="btn" onclick="navigator.clipboard.writeText(\'' + a2a + '\');this.textContent=\'Copied!\';setTimeout(()=>this.textContent=\'Copy A2A\',1200)">Copy A2A</button>' +
-          '</div></div>';
-      }).join("");
+          '<button type="button" class="btn btn-primary btn-sel">Select</button>' +
+          '<a class="btn" href="' + n.url + '" target="_blank">agent.json</a>' +
+          '<button type="button" class="btn btn-copy">Copy A2A</button>' +
+          '</div>';
+        card.querySelector(".btn-sel").onclick = () => {
+          document.getElementById("agent-select").value = String(n.id);
+          document.getElementById("chat-input").focus();
+        };
+        card.querySelector(".btn-copy").onclick = (ev) => {
+          navigator.clipboard.writeText(a2a);
+          ev.target.textContent = "Copied!";
+          setTimeout(() => { ev.target.textContent = "Copy A2A"; }, 1200);
+        };
+        grid.appendChild(card);
+      });
     });
 
     const form = document.getElementById("chat-form");
