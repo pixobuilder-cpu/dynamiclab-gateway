@@ -472,6 +472,141 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
       return new Response(html, { headers: { ...CORS_HEADERS, "content-type": "text/html;charset=UTF-8", "cache-control": "public, max-age=3600" } });
     }
 
+    if (p === "/agents" || p === "/agents/") {
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DynamicLab — Constellation Mesh AI Agents (ERC-8004)</title>
+  <style>
+    :root { --bg:#030712; --card:#0b1120; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --green:#34d399; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:24px; }
+    h1 { margin:0; font-size:18px; color:#fff; }
+    .sub { font-size:12px; color:var(--muted); margin-top:4px; }
+    .pill { display:inline-flex; align-items:center; gap:6px; font-size:11px; padding:5px 10px; border-radius:999px; background:#052e16; color:var(--green); border:1px solid #065f46; text-decoration:none; }
+    .back { font-size:12px; color:var(--accent); text-decoration:none; border:1px solid var(--border); padding:6px 12px; border-radius:8px; background:var(--card); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; margin-bottom:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; }
+    .card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .agent-id { color:var(--accent); font-weight:700; font-size:14px; }
+    .status { font-size:11px; color:var(--green); }
+    .desc { font-size:12px; color:#cbd5e1; margin-bottom:14px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn { font-family:inherit; font-size:11px; padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:#fff; cursor:pointer; text-decoration:none; }
+    .btn:hover { border-color:var(--accent); }
+    .btn-primary { background:#0284c7; border-color:#0284c7; font-weight:700; }
+    .console { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .console-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+    select, input { font-family:inherit; font-size:12px; background:#020617; color:#fff; border:1px solid #334155; border-radius:8px; padding:9px 12px; }
+    .log { background:#020617; border:1px solid var(--border); border-radius:8px; padding:14px; min-height:180px; max-height:380px; overflow-y:auto; font-size:12px; white-space:pre-wrap; margin-bottom:12px; }
+    form { display:flex; gap:8px; }
+    input { flex:1; }
+    footer { margin-top:20px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:11px; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>DYNAMICLAB.BASE.ETH • Constellation Mesh (ERC-8004)</h1>
+        <div class="sub">Autonomous Multi-Agent Network &amp; x402 Micropayments on Base Mainnet (Chain ID 8453)</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a class="pill" href="https://basescan.org" target="_blank">🛡️ Whitelist Verified</a>
+        <a class="back" href="/">← Back to Studio</a>
+      </div>
+    </header>
+
+    <div id="agents-grid" class="grid">Loading ERC-8004 agents from Base Mainnet...</div>
+
+    <div class="console">
+      <div class="console-head">
+        <strong style="color:var(--accent);font-size:13px">Live A2A Console — Direct Agent Dialogue</strong>
+        <select id="agent-select">
+          <option value="1238760">#1238760 — dynamiclab (Master Node)</option>
+          <option value="1242704">#1242704 — meme-agents (Web3 &amp; Sentiment)</option>
+          <option value="1243655">#1243655 — trading-app (DeFi &amp; Base Markets)</option>
+        </select>
+      </div>
+      <div id="chat-log" class="log">Select an ERC-8004 agent above and send a prompt to interact live on Base Mainnet...</div>
+      <form id="chat-form">
+        <input id="chat-input" type="text" maxlength="800" placeholder="Ask #1238760, #1242704 or #1243655..." required />
+        <button id="chat-btn" type="submit" class="btn btn-primary">Send A2A</button>
+      </form>
+    </div>
+
+    <footer>
+      <span>ERC-8004 Registry: <a href="https://basescan.org" target="_blank">0x8004...a432</a></span>
+      <span>Whitelist Guard: <a href="https://basescan.org" target="_blank">0xb4a7...7af3</a></span>
+      <span>Safe Treasury (x402): <a href="https://basescan.org" target="_blank">0xEddD...d306</a></span>
+    </footer>
+  </div>
+
+  <script>
+    fetch("/api/mesh/status").then(r => r.json()).then(data => {
+      const grid = document.getElementById("agents-grid");
+      if (!data.nodes) return;
+      grid.innerHTML = data.nodes.map(n => {
+        const m = n.manifest || {};
+        const a2a = (m.services && m.services[0] && m.services[0].endpoint) || n.url;
+        return '<div class="card">' +
+          '<div><div class="card-top"><span class="agent-id">#' + n.id + ' ' + (m.name || n.role) + '</span><span class="status">' + (n.online ? '● ONLINE' : '● OFFLINE') + '</span></div>' +
+          '<div class="desc">' + (m.description || n.role) + '</div></div>' +
+          '<div class="actions">' +
+          '<button type="button" class="btn btn-primary" onclick="document.getElementById(\'agent-select\').value=\'' + n.id + '\';document.getElementById(\'chat-input\').focus()">Select</button>' +
+          '<a class="btn" href="' + n.url + '" target="_blank">agent.json ↗</a>' +
+          '<button type="button" class="btn" onclick="navigator.clipboard.writeText(\'' + a2a + '\');this.textContent=\'Copied!\';setTimeout(()=>this.textContent=\'Copy A2A\',1200)">Copy A2A</button>' +
+          '</div></div>';
+      }).join("");
+    });
+
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("chat-input");
+    const select = document.getElementById("agent-select");
+    const log = document.getElementById("chat-log");
+    const btn = document.getElementById("chat-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      const agentId = Number(select.value);
+      const label = select.options[select.selectedIndex].text;
+      log.innerHTML += "\n\n<span style='color:#94a3b8'>&gt; You [" + label + "]:</span> " + prompt.replace(/</g, "&lt;");
+      log.scrollTop = log.scrollHeight;
+      input.value = "";
+      btn.disabled = true;
+      btn.textContent = "Thinking...";
+
+      try {
+        const res = await fetch("/api/mesh/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ agentId, prompt })
+        });
+        const data = await res.json();
+        const reply = (data.reply || data.error || "No response").replace(/</g, "&lt;");
+        log.innerHTML += "\n<span style='color:#34d399'>&lt; Agent #" + agentId + ":</span> " + reply;
+      } catch (err) {
+        log.innerHTML += "\n<span style='color:#f87171'>! Error: " + String(err) + "</span>";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send A2A";
+        log.scrollTop = log.scrollHeight;
+      }
+    });
+  </script>
+</body>
+</html>`;
+      return new Response(html, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
     if (p === "/api/mesh/chat" && request.method === "POST") {
       try {
         const ip = request.headers.get("CF-Connecting-IP") || "anon";
