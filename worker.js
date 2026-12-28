@@ -475,7 +475,8 @@ if (p === "/whitepaper" || p === "/whitepaper/") {
     if (p === "/api/mesh/status") {
       const nodes = [
         { id: 1238760, role: "Master Node", url: "https://constellation-node-dynamiclab.dynamiclab.workers.dev/.well-known/agent.json" },
-        { id: 1242704, role: "Meme & Sentiment", url: "https://constellation-node-meme-agents.dynamiclab.workers.dev/.well-known/agent.json" }
+        { id: 1242704, role: "Meme & Sentiment", url: "https://constellation-node-meme-agents.dynamiclab.workers.dev/.well-known/agent.json" },
+        { id: 1243655, role: "DeFi & Base Markets", url: "https://constellation-node-trading-app.dynamiclab.workers.dev/.well-known/agent.json" }
       ];
       const results = await Promise.all(nodes.map(async (n) => {
         try {
